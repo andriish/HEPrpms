@@ -1,13 +1,13 @@
-%global commit      54b9b5e2ca57c3eb465f0f0112fdc8fd590ac8d4
+%global commit      87d2752eb90421ea9a9f2aebb35671c7086bbb0d
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
-%global snapdate    20261126
+%global snapdate    20261207
 
 # the libraries are static archives of old Fortran code: no LTO objects in them
 %global _lto_cflags %{nil}
 
 Name:           JADE
 Version:        2026.11.0
-Release:        0.1.%{snapdate}git%{shortcommit}%{?dist}
+Release:        0.2.%{snapdate}git%{shortcommit}%{?dist}
 Summary:        Software of the JADE experiment
 # no licence file upstream; individual files keep the licence notices they came with
 License:        LicenseRef-Callaway-Freely-redistributable
@@ -18,6 +18,8 @@ BuildRequires:  cmake
 BuildRequires:  make
 BuildRequires:  gcc-c++
 BuildRequires:  gcc-gfortran
+# the interpreter for the script manage_jade_data, which CMake installs
+BuildRequires:  python3
 BuildRequires:  blas-devel
 BuildRequires:  lapack-devel
 BuildRequires:  libX11-devel
@@ -43,11 +45,17 @@ BuildRequires:  root-graf3d
 BuildRequires:  root-matrix
 BuildRequires:  root-mathcore
 
+# manage_jade_data is a Python 3 script: the module sqlite3 is part of Python
+Requires:       python3
+
 %description
 The software of the JADE experiment at PETRA (DESY): the reconstruction,
 simulation and analysis programs (jadesoft, including the event display
 jadez and the old Monte Carlo generators), the converter of HepMC3 events
-to the JADE format, jtuple, fptobos/unpjad and jade_h2root.
+to the JADE format, jtuple, fptobos/unpjad, jade_h2root, jadedatainfo
+(the run table of a raw data file, with the energies and the dates of the runs) and
+manage_jade_data (a Python script: the scan of the data tapes, the database of the tapes
+and the dataset records).
 
 %package        devel
 Summary:        Static libraries and CMake configuration of the JADE software
@@ -97,5 +105,9 @@ configuration files JADEConfig.cmake and JADESOFTConfig.cmake.
 %{_datadir}/JADE
 
 %changelog
+* Mon Dec 07 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de> - 2026.11.0-0.2.20261207git87d2752
+- Snapshot of the master branch (commit 87d2752): jadedatainfo, ze4vdatainfo and the
+  Python script manage_jade_data (catalogue of the data tapes)
+
 * Thu Nov 26 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de> - 2026.11.0-0.1.20261126git54b9b5e
 - Initial package, snapshot of the master branch (commit 54b9b5e)
