@@ -5,7 +5,7 @@
 
 Name:           Rivet
 Version:        4.1.4
-Release:        1001%{?dist}
+Release:        1002%{?dist}
 License:        GPLv3
 Url:            http://rivet.hepforge.org/
 # the hepforge download page does not list 4.1.4; the release tarball is at the CEDAR tools site (GitLab release link)
@@ -96,7 +96,9 @@ autoreconf -i --force
 
 %if %{?fedora}%{!?fedora:0} || %{?rhel}%{!?rhel:0} >= 8
 export PYTHON=%{_bindir}/python3
-export CXXFLAGS="-g -Wformat -Wno-error -fPIC"  
+# configure adds -O2 only when CXXFLAGS is empty, so it has to be given here;
+# it also goes into rivet-build for user analyses.
+export CXXFLAGS="-O2 -g -Wformat -Wno-error -fPIC"
 %if %{?rhel}%{!?rhel:0} == 8
 export LDFLAGS="-lstdc++fs"
 %endif
@@ -121,7 +123,7 @@ make %{?_smp_mflags}
 %if 0%{?suse_version}
 export PYTHON_VERSION=%{py3_ver}
 export PYTHON=%{_bindir}/python%{py3_ver}
-export CXXFLAGS="-Wno-error -fPIC"  
+export CXXFLAGS="-O2 -Wno-error -fPIC"
 %configure  --disable-doxygen --with-yoda=$(yoda-config --prefix ) --with-hepmc3=$(HepMC3-config --prefix) --with-fjcontrib=/usr --with-fastjet=$(fastjet-config --prefix)
 make %{?_smp_mflags}
 %endif
@@ -149,6 +151,9 @@ sed -i 's/-spec[^[:blank:]]*//g' %{buildroot}/%{_bindir}/rivet-build
 
 
 %changelog
+* Wed Dec 09 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de>
+- 4.1.4-1002: build with -O2; the CXXFLAGS given to configure had no
+  optimisation, so libRivet and the analyses were compiled at -O0
 * Mon Nov 16 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de>
 - Update to 4.1.4
 * Thu Nov 12 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de>
