@@ -1,6 +1,6 @@
 diff -Naur ORIG/configure.ac PATCHED/configure.ac
---- ORIG/configure.ac	2026-11-16 12:16:40.966152783 +0100
-+++ PATCHED/configure.ac	2026-11-16 12:16:44.243589562 +0100
+--- ORIG/configure.ac	2026-12-12 00:50:13.814272063 +0100
++++ PATCHED/configure.ac	2026-12-12 00:50:13.815486834 +0100
 @@ -205,8 +205,8 @@
      AC_MSG_ERROR([FastJet version 3.2.0 or later is required])
    fi
@@ -12,9 +12,61 @@ diff -Naur ORIG/configure.ac PATCHED/configure.ac
  else
    FASTJETLIBADD="-l$FASTJETLIBNAME -lfastjetplugins"
    FASTJETLDFLAGS="-L$FASTJETLIBPATH"
+diff -Naur ORIG/include/Rivet/Tools/RivetYODA.hh PATCHED/include/Rivet/Tools/RivetYODA.hh
+--- ORIG/include/Rivet/Tools/RivetYODA.hh	2026-12-12 00:50:14.127572159 +0100
++++ PATCHED/include/Rivet/Tools/RivetYODA.hh	2026-12-12 00:50:14.128845069 +0100
+@@ -1019,6 +1019,12 @@
+   };
+ 
+ 
++  /// Whether a FillCollector can be emptied with reset() and reused.
++  template <typename C, typename = void>
++  struct hasFillReset : std::false_type { };
++  template <typename C>
++  struct hasFillReset<C, std::void_t<decltype(std::declval<C&>().reset())>> : std::true_type { };
++
+   /// @brief Type-specific multiplexed YODA analysis object.
+   ///
+   /// Specialisations of this class (to each type of YODA object)
+@@ -1199,6 +1205,16 @@
+     /// dispatch to Analysis::analyze(). The fill values will be
+     /// redistributed over variations by collapseEventGroup().
+     void newSubEvent() {
++      // Reuse the collector of the previous event group: a new one copies the binning
++      // and the path of the persistent object for every histogram and every event.
++      if constexpr (hasFillReset<FillCollector<T>>::value) {
++        if (_evgroup.empty() && _spare) {
++          _spare->reset();
++          _evgroup.push_back(_spare);
++          _active = _evgroup.back();
++          return;
++        }
++      }
+       _evgroup.emplace_back(new FillCollector<T>(_persistent[0]));
+       _active = _evgroup.back();
+       assert(_active);
+@@ -1240,6 +1256,8 @@
+         }
+       }
+ 
++      // Keep the collector of the first subevent for the next event group.
++      if (!_evgroup.empty()) _spare = _evgroup.front();
+       _evgroup.clear();
+       _active.reset();
+     }
+@@ -1348,6 +1366,9 @@
+     /// A vector of FillCollectors, one for each subevent
+     vector<typename FillCollector<T>::Ptr> _evgroup;
+ 
++    /// Collector kept for reuse by newSubEvent().
++    typename FillCollector<T>::Ptr _spare;
++
+     /// The currently active FillCollector (if in analyze)
+     /// or AO (if in finalize).
+     typename T::Ptr _active;
 diff -Naur ORIG/src/Core/AnalysisHandler.cc PATCHED/src/Core/AnalysisHandler.cc
---- ORIG/src/Core/AnalysisHandler.cc	2026-11-16 12:16:40.969267452 +0100
-+++ PATCHED/src/Core/AnalysisHandler.cc	2026-11-16 12:16:49.581034360 +0100
+--- ORIG/src/Core/AnalysisHandler.cc	2026-12-12 00:50:13.815252212 +0100
++++ PATCHED/src/Core/AnalysisHandler.cc	2026-12-12 00:50:13.815926101 +0100
 @@ -1542,7 +1542,8 @@
      output.reserve(raos.size() * numWeights() * (includeraw ? 2 : 1) + 1); // plus one for beaminfo
  
@@ -26,8 +78,8 @@ diff -Naur ORIG/src/Core/AnalysisHandler.cc PATCHED/src/Core/AnalysisHandler.cc
        if (i != _customDefaultWeightIdx) order.push_back(i);
      }
 diff -Naur ORIG/src/Core/yamlcpp/emitterutils.cpp PATCHED/src/Core/yamlcpp/emitterutils.cpp
---- ORIG/src/Core/yamlcpp/emitterutils.cpp	2026-11-16 12:16:40.972475506 +0100
-+++ PATCHED/src/Core/yamlcpp/emitterutils.cpp	2026-11-16 12:16:44.244296365 +0100
+--- ORIG/src/Core/yamlcpp/emitterutils.cpp	2026-12-12 00:50:13.815486834 +0100
++++ PATCHED/src/Core/yamlcpp/emitterutils.cpp	2026-12-12 00:50:13.816226097 +0100
 @@ -11,6 +11,7 @@
  #include "stringsource.h"
  #include "yaml-cpp/binary.h"  // IWYU pragma: keep

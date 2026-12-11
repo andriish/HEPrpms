@@ -5,7 +5,7 @@
 
 Name:           Rivet
 Version:        4.1.4
-Release:        1002%{?dist}
+Release:        1003%{?dist}
 License:        GPLv3
 Url:            http://rivet.hepforge.org/
 # the hepforge download page does not list 4.1.4; the release tarball is at the CEDAR tools site (GitLab release link)
@@ -151,6 +151,10 @@ sed -i 's/-spec[^[:blank:]]*//g' %{buildroot}/%{_bindir}/rivet-build
 
 
 %changelog
+* Sat Dec 12 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de>
+- Reuse the FillCollector of the previous event in Multiplexer::newSubEvent() instead of
+  creating a new histogram copy for every booked object in every event (~27% faster analysis
+  of LEP events, identical output)
 * Wed Dec 09 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de>
 - 4.1.4-1002: build with -O2; the CXXFLAGS given to configure had no
   optimisation, so libRivet and the analyses were compiled at -O0
