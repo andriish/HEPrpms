@@ -5,7 +5,7 @@
 
 Name:           Rivet
 Version:        4.1.4
-Release:        1003%{?dist}
+Release:        1004%{?dist}
 License:        GPLv3
 Url:            http://rivet.hepforge.org/
 # the hepforge download page does not list 4.1.4; the release tarball is at the CEDAR tools site (GitLab release link)
@@ -151,6 +151,11 @@ sed -i 's/-spec[^[:blank:]]*//g' %{buildroot}/%{_bindir}/rivet-build
 
 
 %changelog
+* Sat Dec 12 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de>
+- 4.1.4-1004: ALEPH_2004_I636645, L3_2004_I652683 and OPAL_2004_I669402 compare sqrt(s)
+  with their energies at a relative tolerance of 2e-3 instead of 1e-5, so that generated
+  events with sqrt(s) = 91.1876 GeV (e.g. POWHEG) are accepted as 91.2 GeV instead of
+  stopping in init() with "Invalid beam energy"
 * Sat Dec 12 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de>
 - Reuse the FillCollector of the previous event in Multiplexer::newSubEvent() instead of
   creating a new histogram copy for every booked object in every event (~27% faster analysis

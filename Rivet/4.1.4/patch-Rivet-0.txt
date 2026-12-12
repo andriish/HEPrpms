@@ -1,6 +1,48 @@
+diff -Naur ORIG/analyses/pluginLEP/ALEPH_2004_I636645.cc PATCHED/analyses/pluginLEP/ALEPH_2004_I636645.cc
+--- ORIG/analyses/pluginLEP/ALEPH_2004_I636645.cc	2026-12-12 19:23:03.755668356 +0100
++++ PATCHED/analyses/pluginLEP/ALEPH_2004_I636645.cc	2026-12-12 19:23:03.760916013 +0100
+@@ -48,7 +48,9 @@
+       size_t ih = 0, ik = 0;
+       for (const string& en : _p["mult"].binning().edges<0>()) {
+         double eval = stod(en);
+-        if (isCompatibleWithSqrtS(eval)) _sqs = en;
++        // Relative tolerance 2e-3 instead of the default 1e-5: generated events at the Z pole
++        // often have sqrt(s) = 91.1876 GeV, not 91.2; the energies here are GeV apart.
++        if (isCompatibleWithSqrtS(eval, 2e-3)) _sqs = en;
+         // offset for the charged particle distributions
+         book(_s[en], "_sumW_" + en);
+         book(_c[en], "_weightedTotalChargedPartNum_" + en);
+diff -Naur ORIG/analyses/pluginLEP/L3_2004_I652683.cc PATCHED/analyses/pluginLEP/L3_2004_I652683.cc
+--- ORIG/analyses/pluginLEP/L3_2004_I652683.cc	2026-12-12 19:23:03.757605940 +0100
++++ PATCHED/analyses/pluginLEP/L3_2004_I652683.cc	2026-12-12 19:23:03.761885903 +0100
+@@ -45,7 +45,9 @@
+       size_t ih = 0, iy = 1, jh = 0, jy = 1;
+       for (double eVal : allowedEnergies()) {
+         const string en = toString(round(eVal / MeV));
+-        if (isCompatibleWithSqrtS(eVal)) _sqs = en;
++        // Relative tolerance 2e-3 instead of the default 1e-5: generated events at the Z pole
++        // often have sqrt(s) = 91.1876 GeV, not 91.2; the energies here are GeV apart.
++        if (isCompatibleWithSqrtS(eVal, 2e-3)) _sqs = en;
+ 
+         book(_w[en], "_sumW_" + en);
+         if (eVal < 90.) {
+diff -Naur ORIG/analyses/pluginLEP/OPAL_2004_I669402.cc PATCHED/analyses/pluginLEP/OPAL_2004_I669402.cc
+--- ORIG/analyses/pluginLEP/OPAL_2004_I669402.cc	2026-12-12 19:23:03.758912476 +0100
++++ PATCHED/analyses/pluginLEP/OPAL_2004_I669402.cc	2026-12-12 19:23:03.761980975 +0100
+@@ -43,7 +43,9 @@
+       for (double eVal : allowedEnergies()) {
+ 
+         const string en = toString(round(eVal));
+-        if (isCompatibleWithSqrtS(eVal)) _sqs = en;
++        // Relative tolerance 2e-3 instead of the default 1e-5: generated events at the Z pole
++        // often have sqrt(s) = 91.1876 GeV, not 91.2; the energies here are GeV apart.
++        if (isCompatibleWithSqrtS(eVal, 2e-3)) _sqs = en;
+ 
+         book(_h[en]["1MinusT"], 1, 1, ih + 1);
+         book(_h[en]["HemiMassH"], 2, 1, ih + 1);
 diff -Naur ORIG/configure.ac PATCHED/configure.ac
---- ORIG/configure.ac	2026-12-12 00:50:13.814272063 +0100
-+++ PATCHED/configure.ac	2026-12-12 00:50:13.815486834 +0100
+--- ORIG/configure.ac	2026-12-12 19:20:26.820200097 +0100
++++ PATCHED/configure.ac	2026-12-12 19:20:26.823424960 +0100
 @@ -205,8 +205,8 @@
      AC_MSG_ERROR([FastJet version 3.2.0 or later is required])
    fi
@@ -13,8 +55,8 @@ diff -Naur ORIG/configure.ac PATCHED/configure.ac
    FASTJETLIBADD="-l$FASTJETLIBNAME -lfastjetplugins"
    FASTJETLDFLAGS="-L$FASTJETLIBPATH"
 diff -Naur ORIG/include/Rivet/Tools/RivetYODA.hh PATCHED/include/Rivet/Tools/RivetYODA.hh
---- ORIG/include/Rivet/Tools/RivetYODA.hh	2026-12-12 00:50:14.127572159 +0100
-+++ PATCHED/include/Rivet/Tools/RivetYODA.hh	2026-12-12 00:50:14.128845069 +0100
+--- ORIG/include/Rivet/Tools/RivetYODA.hh	2026-12-12 19:20:27.496901874 +0100
++++ PATCHED/include/Rivet/Tools/RivetYODA.hh	2026-12-12 19:20:27.496901874 +0100
 @@ -1019,6 +1019,12 @@
    };
  
@@ -65,8 +107,8 @@ diff -Naur ORIG/include/Rivet/Tools/RivetYODA.hh PATCHED/include/Rivet/Tools/Riv
      /// or AO (if in finalize).
      typename T::Ptr _active;
 diff -Naur ORIG/src/Core/AnalysisHandler.cc PATCHED/src/Core/AnalysisHandler.cc
---- ORIG/src/Core/AnalysisHandler.cc	2026-12-12 00:50:13.815252212 +0100
-+++ PATCHED/src/Core/AnalysisHandler.cc	2026-12-12 00:50:13.815926101 +0100
+--- ORIG/src/Core/AnalysisHandler.cc	2026-12-12 19:20:26.823078125 +0100
++++ PATCHED/src/Core/AnalysisHandler.cc	2026-12-12 19:20:26.824004110 +0100
 @@ -1542,7 +1542,8 @@
      output.reserve(raos.size() * numWeights() * (includeraw ? 2 : 1) + 1); // plus one for beaminfo
  
@@ -78,8 +120,8 @@ diff -Naur ORIG/src/Core/AnalysisHandler.cc PATCHED/src/Core/AnalysisHandler.cc
        if (i != _customDefaultWeightIdx) order.push_back(i);
      }
 diff -Naur ORIG/src/Core/yamlcpp/emitterutils.cpp PATCHED/src/Core/yamlcpp/emitterutils.cpp
---- ORIG/src/Core/yamlcpp/emitterutils.cpp	2026-12-12 00:50:13.815486834 +0100
-+++ PATCHED/src/Core/yamlcpp/emitterutils.cpp	2026-12-12 00:50:13.816226097 +0100
+--- ORIG/src/Core/yamlcpp/emitterutils.cpp	2026-12-12 19:20:26.823424960 +0100
++++ PATCHED/src/Core/yamlcpp/emitterutils.cpp	2026-12-12 19:20:26.824460182 +0100
 @@ -11,6 +11,7 @@
  #include "stringsource.h"
  #include "yaml-cpp/binary.h"  // IWYU pragma: keep
