@@ -4,10 +4,14 @@
 
 # the libraries are static archives of old Fortran code: no LTO objects in them
 %global _lto_cflags %{nil}
+# no PIE executables: CERNLIB (LOCB/LOCF) needs the data of the programs (mcjade, superv, ...) below 4 GB, a PIE
+# executable is loaded at a high address ("LOCB/LOCF: address ... exceeds the 32 bit address space"); the hardening of
+# the build flags (redhat-hardened-cc1, redhat-hardened-ld) adds -fPIE and -pie over the settings of the CMake files
+%undefine _hardened_build
 
 Name:           JADE
 Version:        2026.11.0
-Release:        0.2.%{snapdate}git%{shortcommit}%{?dist}
+Release:        0.3.%{snapdate}git%{shortcommit}%{?dist}
 Summary:        Software of the JADE experiment
 # no licence file upstream; individual files keep the licence notices they came with
 License:        LicenseRef-Callaway-Freely-redistributable
@@ -105,6 +109,9 @@ configuration files JADEConfig.cmake and JADESOFTConfig.cmake.
 %{_datadir}/JADE
 
 %changelog
+* Wed Dec 16 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de> - 2026.11.0-0.3.20261207git87d2752
+- No PIE executables (undefine _hardened_build): CERNLIB LOCB/LOCF needs addresses below 4 GB
+
 * Mon Dec 07 2026 Andrii Verbytskyi <andrii.verbytskyi@mpp.mpg.de> - 2026.11.0-0.2.20261207git87d2752
 - Snapshot of the master branch (commit 87d2752): jadedatainfo, ze4vdatainfo and the
   Python script manage_jade_data (catalogue of the data tapes)
